@@ -66,6 +66,7 @@
       overflow: hidden;
       perspective: var(--perspective);
       perspective-origin: 50% 50%;
+      transform: translateZ(0);
       z-index: 2;
     }
 
@@ -74,7 +75,8 @@
       position: absolute;
       top: 0;
       left: 0;
-      will-change: transform;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
       cursor: pointer;
       pointer-events: auto;
       transform-origin: center center;
@@ -85,8 +87,8 @@
       width: 100%;
       height: 100%;
       border-radius: var(--card-radius);
-      transition: transform 0.18s ease-out, box-shadow 0.22s ease-out;
       transform-style: preserve-3d;
+      backface-visibility: hidden;
     }
 
     /* En fondo claro las tarjetas usan sombra en hover, el brillo queda reservado para el lightbox oscuro */
@@ -106,8 +108,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: border-color 0.22s ease, box-shadow 0.22s ease, filter 0.16s ease-out;
-      will-change: filter;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .card:hover {
@@ -123,15 +124,61 @@
       pointer-events: none;
     }
 
-    /* Viñeta perimetral de DESENFOQUE PURO (fondo claro, CERO oscuridad) */
+    /* Viñeta perimetral suave sin backdrop-filter para evitar cortes/lag en GPU */
     #fisheye-vignette {
       position: fixed;
       inset: 0;
       z-index: 5;
       pointer-events: none;
-      backdrop-filter: blur(14px);
-      -webkit-mask-image: radial-gradient(ellipse 55% 55% at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.45) 65%, black 90%);
-      mask-image: radial-gradient(ellipse 55% 55% at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.45) 65%, black 90%);
+      background: radial-gradient(
+        ellipse 62% 62% at 50% 50%,
+        transparent 42%,
+        rgba(254, 250, 224, 0.34) 70%,
+        rgba(254, 250, 224, 0.88) 96%
+      );
+    }
+
+    /* Botón discreto de sonido (ruleta de scroll) */
+    .sound-toggle {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(80, 60, 30, 0.16);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(8px);
+      color: #383424;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(70, 50, 20, 0.08);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .sound-toggle:hover {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(80, 60, 30, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .sound-toggle.muted {
+      opacity: 0.65;
+    }
+
+    .sound-toggle svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
     }
 
     /* Estado Vacío sobre fondo claro */
@@ -274,6 +321,140 @@
       pointer-events: none;
       box-shadow: 0 10px 40px rgba(70, 50, 20, 0.12);
     }
+
+    /* Pantalla de carga al subir imágenes */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(254, 250, 224, 0.78);
+      backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      padding: 24px;
+    }
+
+    .loading-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .loading-card {
+      width: min(440px, 100%);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(80, 60, 30, 0.16);
+      border-radius: 20px;
+      padding: 28px 30px;
+      box-shadow: 0 20px 50px rgba(70, 50, 20, 0.14), 0 4px 12px rgba(70, 50, 20, 0.06);
+      color: #383424;
+    }
+
+    .loading-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .loading-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .loading-spinner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(80, 60, 30, 0.16);
+      border-top-color: #5c4625;
+      flex-shrink: 0;
+      animation: loading-spin 0.8s linear infinite;
+    }
+
+    @keyframes loading-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #241f14;
+      letter-spacing: 0.2px;
+    }
+
+    .loading-percent {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #383424;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .loading-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(80, 60, 30, 0.11);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .loading-bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #8c6d3f 0%, #4b391d 100%);
+      transition: width 0.2s ease-out;
+      position: relative;
+    }
+
+    .loading-bar-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+      animation: loading-shimmer 1.2s ease-in-out infinite;
+    }
+
+    @keyframes loading-shimmer {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
+    .loading-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: rgba(56, 52, 36, 0.78);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .loading-count {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .loading-eta {
+      flex-shrink: 0;
+      font-weight: 500;
+    }
   </style>
 </head>
 
@@ -291,8 +472,23 @@
   <!-- Viewport 3D -->
   <div id="galaxy-viewport"></div>
 
-  <!-- Viñeta Ojo de Pez de desenfoque perimetral óptico (sin negro) -->
+  <!-- Viñeta perimetral óptica suave -->
   <div id="fisheye-vignette"></div>
+
+  <!-- Control sutil de sonido -->
+  <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true" title="Activar o silenciar sonido al navegar">
+    <svg id="sound-icon-on" viewBox="0 0 24 24">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="sound-icon-off" viewBox="0 0 24 24" style="display: none;">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+    <span id="sound-label">Sonido</span>
+  </button>
 
   <!-- Estado Inicial Vacío -->
   <div class="empty-state" id="empty-state">
@@ -301,6 +497,26 @@
     </svg>
     <h2>Arrastra tus imágenes o haz doble clic</h2>
     <p>suelta tus archivos aquí para explorar el lienzo infinito</p>
+  </div>
+
+  <!-- Pantalla de Carga -->
+  <div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite" aria-hidden="true">
+    <div class="loading-card">
+      <div class="loading-header">
+        <div class="loading-title-group">
+          <div class="loading-spinner" aria-hidden="true"></div>
+          <span class="loading-title" id="loading-title">Cargando imágenes...</span>
+        </div>
+        <span class="loading-percent" id="loading-percent">0%</span>
+      </div>
+      <div class="loading-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-progressbar">
+        <div class="loading-bar-fill" id="loading-bar-fill"></div>
+      </div>
+      <div class="loading-meta">
+        <span class="loading-count" id="loading-count">Preparando archivos...</span>
+        <span class="loading-eta" id="loading-eta">Calculando tiempo...</span>
+      </div>
+    </div>
   </div>
 
   <!-- Lightbox -->
@@ -315,6 +531,17 @@
     // ── Referencias DOM ──
     const fileInput = document.getElementById('file-input');
     const emptyState = document.getElementById('empty-state');
+    const loadingOverlay = document.getElementById('loading-overlay');
+    const loadingTitle = document.getElementById('loading-title');
+    const loadingPercent = document.getElementById('loading-percent');
+    const loadingProgressBar = document.getElementById('loading-progressbar');
+    const loadingBarFill = document.getElementById('loading-bar-fill');
+    const loadingCount = document.getElementById('loading-count');
+    const loadingEta = document.getElementById('loading-eta');
+    const soundToggleBtn = document.getElementById('sound-toggle');
+    const soundIconOn = document.getElementById('sound-icon-on');
+    const soundIconOff = document.getElementById('sound-icon-off');
+    const soundLabel = document.getElementById('sound-label');
     const viewport = document.getElementById('galaxy-viewport');
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = document.getElementById('lightbox-img');
@@ -323,6 +550,7 @@
     // ── Catálogo de imágenes cargadas ──
     let userImages = [];
     let rafId = null;
+    let lastFrameTime = 0;
     let isCtrlPressed = false;
     let isDragging = false;
     let isMouseInside = document.hasFocus();
@@ -332,6 +560,118 @@
     let mouseY = window.innerHeight / 2;
     let lastHoveredCardPos = null;
     let lightboxActive = false;
+    let isLoadingImages = false;
+    let lastCenteredCellKey = null;
+    let suppressNextCenterTick = true;
+
+    // ── Audio sutil tipo ruleta de scroll (Web Audio API) ──
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let soundMuted = false;
+    let lastTickTime = 0;
+
+    function ensureAudioContext() {
+      if (soundMuted) return null;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+        // Pre-generar 50ms de ruido suave reutilizable para evitar asignaciones en cada tick
+        const sampleCount = Math.floor(audioCtx.sampleRate * 0.05);
+        noiseBuffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+      }
+
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playRouletteTick(speedNorm = 0.4) {
+      if (soundMuted || !audioCtx || audioCtx.state !== 'running') return;
+
+      const nowMs = performance.now();
+      if (nowMs - lastTickTime < 34) return;
+      lastTickTime = nowMs;
+
+      const now = audioCtx.currentTime;
+      const clampedSpeed = Math.max(0, Math.min(1, speedNorm));
+      const jitter = 0.94 + Math.random() * 0.12;
+
+      // 1. Toque mecánico breve (oscilador con caída rápida de tono)
+      const osc = audioCtx.createOscillator();
+      const oscGain = audioCtx.createGain();
+      osc.type = 'triangle';
+      const startFreq = (680 + clampedSpeed * 260) * jitter;
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(210 * jitter, now + 0.016);
+
+      const peakGain = 0.022 + clampedSpeed * 0.024;
+      oscGain.gain.setValueAtTime(0.0001, now);
+      oscGain.gain.linearRampToValueAtTime(peakGain, now + 0.002);
+      oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+
+      osc.connect(oscGain);
+      oscGain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.02);
+
+      // 2. Textura sutil filtrada (chasquido suave tipo trinquete)
+      if (noiseBuffer) {
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime((2200 + clampedSpeed * 800) * jitter, now);
+        filter.Q.setValueAtTime(2.6, now);
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.0001, now);
+        noiseGain.gain.linearRampToValueAtTime(0.014 + clampedSpeed * 0.014, now + 0.0015);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.014);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + 0.016);
+      }
+    }
+
+    function updateSoundToggleUI() {
+      soundToggleBtn.classList.toggle('muted', soundMuted);
+      soundToggleBtn.setAttribute('aria-pressed', String(!soundMuted));
+      soundIconOn.style.display = soundMuted ? 'none' : 'block';
+      soundIconOff.style.display = soundMuted ? 'block' : 'none';
+      soundLabel.textContent = soundMuted ? 'Silencio' : 'Sonido';
+    }
+
+    ['mousedown', 'dblclick', 'click'].forEach(evtName => {
+      soundToggleBtn.addEventListener(evtName, (e) => {
+        e.stopPropagation();
+      });
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      soundMuted = !soundMuted;
+      if (!soundMuted) {
+        ensureAudioContext();
+        playRouletteTick(0.35);
+      }
+      updateSoundToggleUI();
+    });
+
+    ['pointerdown', 'keydown', 'wheel', 'drop'].forEach(evtName => {
+      window.addEventListener(evtName, () => {
+        if (!soundMuted) ensureAudioContext();
+      }, { passive: true });
+    });
 
     // ── Dimensiones Dinámicas y Separación Amplia (Margen Parejo 64px) ──
     const BASE_COL_W = 210;
@@ -423,9 +763,11 @@
     const MAX_SINK_Z = 360;
     const MAX_TILT = 15;
 
-    // Piscina de tarjetas DOM para alto rendimiento (60-120fps)
+    // Piscina estable de tarjetas DOM (asociada por celda "c,r" para evitar parpadeos al hacer scroll)
     const cardPool = [];
-    const MAX_POOL_SIZE = 75;
+    const freePool = [];
+    const activeCardMap = new Map();
+    const MAX_POOL_SIZE = 90;
 
     function initCardPool() {
       for (let k = 0; k < MAX_POOL_SIZE; k++) {
@@ -445,6 +787,7 @@
         const img = document.createElement('img');
         img.className = 'card-img';
         img.draggable = false;
+        img.decoding = 'async';
 
         card.appendChild(img);
         inner.appendChild(glow);
@@ -458,12 +801,18 @@
           card,
           glow,
           img,
+          cellKey: null,
           imageIndex: -1,
           hovered: false,
           hoverRotX: 0,
           hoverRotY: 0,
           worldX: 0,
-          worldY: 0
+          worldY: 0,
+          lastW: 0,
+          lastH: 0,
+          lastZ: -1,
+          lastOpacity: -1,
+          lastTransform: ''
         };
 
         // Clic para abrir Lightbox
@@ -475,6 +824,7 @@
         });
 
         cardPool.push(cardItem);
+        freePool.push(cardItem);
       }
     }
 
@@ -491,7 +841,7 @@
       return ((val % count) + count) % count;
     }
 
-    // ── Optimización de imágenes en cliente con Canvas ──
+    // ── Optimización de imágenes en cliente con Canvas (Blob ligero) ──
     function optimizeImage(file) {
       return new Promise((resolve, reject) => {
         const fullSrc = URL.createObjectURL(file);
@@ -511,21 +861,37 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
 
-          let thumb;
-          try {
-            thumb = canvas.toDataURL('image/webp', 0.85);
-          } catch {
-            thumb = canvas.toDataURL('image/jpeg', 0.85);
-          }
+          const finish = (thumbUrl) => {
+            resolve({
+              thumb: thumbUrl,
+              fullSrc,
+              w: img.naturalWidth,
+              h: img.naturalHeight
+            });
+          };
 
-          resolve({
-            thumb,
-            fullSrc,
-            w: img.naturalWidth,
-            h: img.naturalHeight
-          });
+          if (canvas.toBlob) {
+            canvas.toBlob((blob) => {
+              if (blob) {
+                finish(URL.createObjectURL(blob));
+              } else {
+                finish(canvas.toDataURL('image/jpeg', 0.85));
+              }
+            }, 'image/webp', 0.85);
+          } else {
+            let thumb;
+            try {
+              thumb = canvas.toDataURL('image/webp', 0.85);
+            } catch {
+              thumb = canvas.toDataURL('image/jpeg', 0.85);
+            }
+            finish(thumb);
+          }
         };
-        img.onerror = reject;
+        img.onerror = (err) => {
+          URL.revokeObjectURL(fullSrc);
+          reject(err);
+        };
         img.src = fullSrc;
       });
     }
@@ -615,7 +981,7 @@
 
     // Paneo con arrastre de ratón (opcional además de Ctrl)
     window.addEventListener('mousedown', (e) => {
-      if (!document.hasFocus() || lightboxActive || !isMouseInside || e.target.closest('.card-wrapper')) return;
+      if (!document.hasFocus() || lightboxActive || isLoadingImages || !isMouseInside || e.target.closest('.card-wrapper')) return;
       isDragging = true;
       dragStartX = e.clientX;
       dragStartY = e.clientY;
@@ -631,7 +997,7 @@
 
     // Soporte para rueda de ratón / touchpad (requiere Ctrl presionado para evitar scroll involuntario en segundo plano)
     window.addEventListener('wheel', (e) => {
-      if (!document.hasFocus() || lightboxActive || !isMouseInside || !e.ctrlKey) return;
+      if (!document.hasFocus() || lightboxActive || isLoadingImages || !isMouseInside || !e.ctrlKey) return;
       e.preventDefault();
       camera.targetX += e.deltaX * 0.75;
       camera.targetY += e.deltaY * 0.75;
@@ -639,8 +1005,8 @@
       camera.vy = e.deltaY * 0.35;
     }, { passive: false });
 
-    // ── Actualización de Cámara con Autocentrado Magnético ──
-    function updateCamera() {
+    // ── Actualización de Cámara con Autocentrado Magnético y Delta-Time ──
+    function updateCamera(dt = 1) {
       if (!document.hasFocus()) {
         camera.vx = 0;
         camera.vy = 0;
@@ -659,36 +1025,40 @@
 
         const speed = BASE_SPEED * (1 + Math.pow(dist, ACCEL_POWER) * 2.0);
 
-        camera.targetX += ndx * speed;
-        camera.targetY += ndy * speed;
+        camera.targetX += ndx * speed * dt;
+        camera.targetY += ndy * speed * dt;
         camera.vx = ndx * speed;
         camera.vy = ndy * speed;
       } else if (!isDragging) {
-        // Desaceleración por inercia
-        camera.vx *= INERTIA_FRICTION;
-        camera.vy *= INERTIA_FRICTION;
+        // Desaceleración por inercia independiente de los Hz del monitor
+        const friction = Math.pow(INERTIA_FRICTION, dt);
+        camera.vx *= friction;
+        camera.vy *= friction;
         if (Math.abs(camera.vx) < 0.05) camera.vx = 0;
         if (Math.abs(camera.vy) < 0.05) camera.vy = 0;
 
-        camera.targetX += camera.vx;
-        camera.targetY += camera.vy;
+        camera.targetX += camera.vx * dt;
+        camera.targetY += camera.vy * dt;
 
         // ── AUTOCENTRADO MAGNÉTICO (Centra la imagen bajo el cursor) ──
         if (userImages.length > 0 && Math.hypot(camera.vx, camera.vy) < 1.8) {
-          snapToNearestCard();
+          snapToNearestCard(dt);
         }
       }
 
-      camera.x += (camera.targetX - camera.x) * LERP_SMOOTH;
-      camera.y += (camera.targetY - camera.y) * LERP_SMOOTH;
+      const lerpAlpha = 1 - Math.pow(1 - LERP_SMOOTH, dt);
+      camera.x += (camera.targetX - camera.x) * lerpAlpha;
+      camera.y += (camera.targetY - camera.y) * lerpAlpha;
     }
 
     // Calcula la tarjeta protagonista a centrar (prioriza la tarjeta bajo el cursor)
-    function snapToNearestCard() {
+    function snapToNearestCard(dt = 1) {
+      const snapAlpha = 1 - Math.pow(1 - AUTO_SNAP_SPEED, dt);
+
       // 1. Si el cursor tiene o tuvo una imagen en hover, centrar EXACTAMENTE esa imagen
       if (lastHoveredCardPos) {
-        camera.targetX += (lastHoveredCardPos.worldX - camera.targetX) * AUTO_SNAP_SPEED;
-        camera.targetY += (lastHoveredCardPos.worldY - camera.targetY) * AUTO_SNAP_SPEED;
+        camera.targetX += (lastHoveredCardPos.worldX - camera.targetX) * snapAlpha;
+        camera.targetY += (lastHoveredCardPos.worldY - camera.targetY) * snapAlpha;
         return;
       }
 
@@ -713,13 +1083,18 @@
         }
       }
 
-      camera.targetX += (bestX - camera.targetX) * AUTO_SNAP_SPEED;
-      camera.targetY += (bestY - camera.targetY) * AUTO_SNAP_SPEED;
+      camera.targetX += (bestX - camera.targetX) * snapAlpha;
+      camera.targetY += (bestY - camera.targetY) * snapAlpha;
     }
+
+    // Estructuras reutilizables para evitar asignaciones de memoria por frame
+    const visibleCellsBuffer = [];
+    const visibleKeysSet = new Set();
 
     // ── Renderizado Infinito Masonry Asimétrico + Centro Ampliado Dinámico ──
     function renderInfiniteGallery() {
-      if (userImages.length === 0) return;
+      const imgCount = userImages.length;
+      if (imgCount === 0) return;
 
       const winW = window.innerWidth;
       const winH = window.innerHeight;
@@ -730,6 +1105,8 @@
       const buffer = 700;
       const minCol = Math.floor((camera.x - cx - buffer) / STEP_COL_X) - 2;
       const maxCol = Math.ceil((camera.x + cx + buffer) / STEP_COL_X) + 2;
+      const minRow = Math.floor((camera.y - cy - buffer) / 320) - 2;
+      const maxRow = Math.ceil((camera.y + cy + buffer) / 320) + 2;
 
       // Identificar la tarjeta protagonista más cercana al centro de la cámara
       let centerImgIdx = 0;
@@ -740,173 +1117,243 @@
         const c = approxC + dc;
         for (let dr = -2; dr <= 2; dr++) {
           const r = approxR + dr;
-          const pos = getCardWorldPos(c, r, userImages.length);
+          const pos = getCardWorldPos(c, r, imgCount);
           const d = Math.hypot(camera.x - pos.worldX, camera.y - pos.worldY);
           if (d < minD) {
             minD = d;
-            centerImgIdx = getMoodboardImageIndex(c, r, userImages.length);
+            centerImgIdx = getMoodboardImageIndex(c, r, imgCount);
           }
         }
       }
 
       const centerNaturalH = getCardNaturalHeight(centerImgIdx);
-      // Expansión que produce la imagen protagonista en el centro
-      const extraX = (BASE_COL_W * (HERO_SCALE - STD_SCALE)) / 2; // ~37.8px
-      const extraY = (centerNaturalH * (HERO_SCALE - STD_SCALE)) / 2; // ~28px a 54px según ratio
+      const extraX = (BASE_COL_W * (HERO_SCALE - STD_SCALE)) / 2;
+      const extraY = (centerNaturalH * (HERO_SCALE - STD_SCALE)) / 2;
 
-      let poolIndex = 0;
+      visibleCellsBuffer.length = 0;
+      visibleKeysSet.clear();
+
+      let closestScreenCellKey = null;
+      let closestScreenDist = Infinity;
 
       for (let c = minCol; c <= maxCol; c++) {
-        const minRow = Math.floor((camera.y - cy - buffer) / 320) - 2;
-        const maxRow = Math.ceil((camera.y + cy + buffer) / 320) + 2;
+        if (visibleCellsBuffer.length >= MAX_POOL_SIZE) break;
+        const baseWorldX = getColumnX(c);
+        let baseWorldY = getCardWorldPos(c, minRow, imgCount).worldY;
 
         for (let r = minRow; r <= maxRow; r++) {
-          if (poolIndex >= MAX_POOL_SIZE) break;
+          if (visibleCellsBuffer.length >= MAX_POOL_SIZE) break;
 
-          const imgIdx = getMoodboardImageIndex(c, r, userImages.length);
+          const imgIdx = getMoodboardImageIndex(c, r, imgCount);
           const cardW = BASE_COL_W;
           const cardH = getCardNaturalHeight(imgIdx);
 
-          const pos = getCardWorldPos(c, r, userImages.length);
+          const diffX = baseWorldX - camera.x;
+          const diffY = baseWorldY - camera.y;
 
-          // ── EXPANSIÓN DINÁMICA DEL LENTE (EFECTO LUPA / REPULSIÓN CONTINUA) ──
-          // Preserva los 64px de margen exactos para CUALQUIER imagen que pase por el centro
-          const diffX = pos.worldX - camera.x;
-          const diffY = pos.worldY - camera.y;
-
-          // Empuje horizontal continuo suave hacia izquierda o derecha
           const pushX = extraX * Math.tanh(diffX / 80);
-
-          // Empuje vertical suave: solo afecta a las tarjetas en la columna de la protagonista
           const colInfluence = Math.max(0, 1.0 - Math.min(Math.abs(diffX) / (STEP_COL_X * 0.7), 1.0));
           const pushY = (extraY * Math.tanh(diffY / 100)) * colInfluence;
 
-          const worldX = pos.worldX + pushX;
-          const worldY = pos.worldY + pushY;
+          const worldX = baseWorldX + pushX;
+          const worldY = baseWorldY + pushY;
 
-          // Proyección en pantalla
           const screenX = worldX - camera.x + cx - (cardW / 2);
           const screenY = worldY - camera.y + cy - (cardH / 2);
 
-          // Descartar si cae muy fuera de la ventana
-          if (screenX + cardW < -140 || screenX > winW + 140) continue;
-          if (screenY + cardH < -140 || screenY > winH + 140) continue;
+          if (screenX + cardW >= -140 && screenX <= winW + 140 &&
+              screenY + cardH >= -140 && screenY <= winH + 140) {
+            const key = `${c},${r}`;
+            visibleKeysSet.add(key);
 
-          const cardItem = cardPool[poolIndex];
-          poolIndex++;
+            const cardCenterX = screenX + cardW / 2;
+            const cardCenterY = screenY + cardH / 2;
+            const deltaX = cardCenterX - cx;
+            const deltaY = cardCenterY - cy;
+            const dist = Math.hypot(deltaX, deltaY);
 
-          cardItem.worldX = worldX;
-          cardItem.worldY = worldY;
+            if (dist < closestScreenDist) {
+              closestScreenDist = dist;
+              closestScreenCellKey = key;
+            }
 
-          // Dimensiones adaptadas dinámicamente al formato de la imagen (horizontal, cuadrada o vertical)
-          cardItem.wrapper.style.width = `${cardW}px`;
-          cardItem.wrapper.style.height = `${cardH}px`;
-
-          // Asignar imagen
-          if (cardItem.imageIndex !== imgIdx) {
-            cardItem.imageIndex = imgIdx;
-            cardItem.img.src = userImages[imgIdx].thumb;
-          }
-
-          // Distancia exacta de esta tarjeta al centro de la pantalla
-          const cardCenterX = screenX + cardW / 2;
-          const cardCenterY = screenY + cardH / 2;
-          const deltaX = cardCenterX - cx;
-          const deltaY = cardCenterY - cy;
-          const dist = Math.hypot(deltaX, deltaY);
-          const normDist = Math.min(dist / maxScreenDist, 1.25);
-
-          // ── ESCALA DINÁMICA PROTAGÓNICA: LA IMAGEN CENTRAL ES NOTABLEMENTE MÁS GRANDE ──
-          // Radio de enfoque local (~260px): solo la imagen en el centro se expande a 1.28x.
-          // Las imágenes de alrededor quedan en 0.92x (visibles, proporcionadas y con gap uniforme de 32px).
-          const focusRadius = 260;
-          const proximity = Math.max(0, 1.0 - Math.min(dist / focusRadius, 1.0));
-          const centerBoost = Math.pow(proximity, 1.4);
-          const dynamicScale = STD_SCALE + centerBoost * (HERO_SCALE - STD_SCALE);
-
-          // ── EFECTO OJO DE PEZ (FISHEYE 3D) ──
-          // 1. Hundimiento suave en Z hacia los bordes
-          const fisheyeZ = -Math.pow(normDist, 1.8) * MAX_SINK_Z;
-
-          // 2. Curvatura de lente suave
-          const angle = Math.atan2(deltaY, deltaX);
-          const tiltFactor = Math.pow(normDist, 1.2) * MAX_TILT;
-          const rotX = Math.sin(angle) * tiltFactor;
-          const rotY = -Math.cos(angle) * tiltFactor;
-
-          // 3. Cero rotación en Z (100% rectas y verticales como en la referencia)
-          // rotZ = 0deg
-
-          // 4. Detección matemática de hover y desenfoque óptico (100% libre de eventos DOM)
-          const isHovered = document.hasFocus() && isMouseInside && !isDragging && !lightboxActive &&
-                            mouseX >= screenX && mouseX <= screenX + cardW &&
-                            mouseY >= screenY && mouseY <= screenY + cardH;
-
-          if (isHovered) {
-            lastHoveredCardPos = {
-              worldX: pos.worldX,
-              worldY: pos.worldY,
+            visibleCellsBuffer.push({
+              key,
               c,
-              r
-            };
-            cardItem.hovered = true;
-
-            const normX = (mouseX - screenX) / cardW;
-            const normY = (mouseY - screenY) / cardH;
-            cardItem.hoverRotX = (normY - 0.5) * 16;
-            cardItem.hoverRotY = -(normX - 0.5) * 16;
-
-            cardItem.card.style.filter = 'none';
-            cardItem.inner.style.transform = `translateZ(45px) scale(1.05) rotateX(${cardItem.hoverRotX}deg) rotateY(${cardItem.hoverRotY}deg)`;
-            cardItem.card.style.boxShadow = '0 32px 70px rgba(45, 32, 12, 0.26), 0 10px 24px rgba(45, 32, 12, 0.12)';
-            cardItem.card.style.borderColor = 'rgba(60, 45, 20, 0.38)';
-          } else {
-            if (cardItem.hovered) {
-              cardItem.hovered = false;
-              cardItem.hoverRotX = 0;
-              cardItem.hoverRotY = 0;
-              cardItem.inner.style.transform = 'translateZ(0px) scale(1) rotateX(0deg) rotateY(0deg)';
-              cardItem.card.style.boxShadow = '';
-              cardItem.card.style.borderColor = '';
-            }
-
-            let blurPx = 0;
-            if (normDist > 0.48) {
-              blurPx = Math.pow((normDist - 0.48) / 0.52, 1.35) * 11;
-            }
-            cardItem.card.style.filter = blurPx > 0.4 ? `blur(${blurPx.toFixed(1)}px)` : 'none';
+              r,
+              imgIdx,
+              cardW,
+              cardH,
+              baseWorldX,
+              baseWorldY,
+              worldX,
+              worldY,
+              screenX,
+              screenY,
+              deltaX,
+              deltaY,
+              dist
+            });
           }
 
-          // Aplicar transformaciones 3D aceleradas
-          cardItem.wrapper.style.display = 'block';
-          cardItem.wrapper.style.transform = `translate3d(${screenX}px, ${screenY}px, ${fisheyeZ}px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${dynamicScale})`;
-
-          // La tarjeta en el centro tiene prioridad absoluta visual y queda al frente
-          cardItem.wrapper.style.zIndex = cardItem.hovered ? 99 : Math.round(10 + centerBoost * 70);
+          baseWorldY += getVerticalStep(c, r, imgCount);
         }
       }
 
-      // Ocultar tarjetas libres del pool
-      for (let k = poolIndex; k < MAX_POOL_SIZE; k++) {
-        cardPool[k].wrapper.style.display = 'none';
+      // Sonido tipo ruleta de scroll al pasar de una tarjeta protagonista a otra
+      if (closestScreenCellKey !== null && closestScreenCellKey !== lastCenteredCellKey) {
+        lastCenteredCellKey = closestScreenCellKey;
+        if (suppressNextCenterTick) {
+          suppressNextCenterTick = false;
+        } else if (!lightboxActive && !isLoadingImages) {
+          const speedMag = Math.hypot(camera.vx, camera.vy) + Math.hypot(camera.targetX - camera.x, camera.targetY - camera.y) * 0.08;
+          const speedNorm = Math.min(speedMag / 35, 1);
+          playRouletteTick(speedNorm);
+        }
+      }
+
+      // Liberar únicamente las tarjetas que salieron del área visible
+      for (const [key, item] of activeCardMap) {
+        if (!visibleKeysSet.has(key)) {
+          if (item.hovered) {
+            item.hovered = false;
+            item.hoverRotX = 0;
+            item.hoverRotY = 0;
+            item.inner.style.transform = 'translateZ(0px) scale(1) rotateX(0deg) rotateY(0deg)';
+            item.card.style.boxShadow = '';
+            item.card.style.borderColor = '';
+          }
+          item.wrapper.style.display = 'none';
+          item.cellKey = null;
+          item.lastTransform = '';
+          item.lastZ = -1;
+          item.lastOpacity = -1;
+          activeCardMap.delete(key);
+          freePool.push(item);
+        }
+      }
+
+      const canHover = document.hasFocus() && isMouseInside && !isDragging && !lightboxActive && !isLoadingImages;
+
+      // Actualizar o asignar las tarjetas visibles manteniendo su mismo nodo DOM
+      for (let i = 0; i < visibleCellsBuffer.length; i++) {
+        const cell = visibleCellsBuffer[i];
+        let cardItem = activeCardMap.get(cell.key);
+
+        if (!cardItem) {
+          if (freePool.length === 0) break;
+          cardItem = freePool.pop();
+          cardItem.cellKey = cell.key;
+          activeCardMap.set(cell.key, cardItem);
+          cardItem.wrapper.style.display = 'block';
+        }
+
+        cardItem.worldX = cell.worldX;
+        cardItem.worldY = cell.worldY;
+
+        if (cardItem.lastW !== cell.cardW || cardItem.lastH !== cell.cardH) {
+          cardItem.lastW = cell.cardW;
+          cardItem.lastH = cell.cardH;
+          cardItem.wrapper.style.width = `${cell.cardW}px`;
+          cardItem.wrapper.style.height = `${cell.cardH}px`;
+        }
+
+        if (cardItem.imageIndex !== cell.imgIdx) {
+          cardItem.imageIndex = cell.imgIdx;
+          cardItem.img.src = userImages[cell.imgIdx].thumb;
+        }
+
+        const normDist = Math.min(cell.dist / maxScreenDist, 1.25);
+
+        const focusRadius = 260;
+        const proximity = Math.max(0, 1.0 - Math.min(cell.dist / focusRadius, 1.0));
+        const centerBoost = Math.pow(proximity, 1.4);
+        const dynamicScale = STD_SCALE + centerBoost * (HERO_SCALE - STD_SCALE);
+
+        const fisheyeZ = -Math.pow(normDist, 1.8) * MAX_SINK_Z;
+        const angle = Math.atan2(cell.deltaY, cell.deltaX);
+        const tiltFactor = Math.pow(normDist, 1.2) * MAX_TILT;
+        const rotX = Math.sin(angle) * tiltFactor;
+        const rotY = -Math.cos(angle) * tiltFactor;
+
+        const isHovered = canHover &&
+                          mouseX >= cell.screenX && mouseX <= cell.screenX + cell.cardW &&
+                          mouseY >= cell.screenY && mouseY <= cell.screenY + cell.cardH;
+
+        let targetOpacity = 1;
+        if (isHovered) {
+          lastHoveredCardPos = {
+            worldX: cell.baseWorldX,
+            worldY: cell.baseWorldY,
+            c: cell.c,
+            r: cell.r
+          };
+          cardItem.hovered = true;
+
+          const normX = (mouseX - cell.screenX) / cell.cardW;
+          const normY = (mouseY - cell.screenY) / cell.cardH;
+          cardItem.hoverRotX = (normY - 0.5) * 16;
+          cardItem.hoverRotY = -(normX - 0.5) * 16;
+
+          cardItem.inner.style.transform = `translateZ(45px) scale(1.05) rotateX(${cardItem.hoverRotX.toFixed(2)}deg) rotateY(${cardItem.hoverRotY.toFixed(2)}deg)`;
+          cardItem.card.style.boxShadow = '0 32px 70px rgba(45, 32, 12, 0.26), 0 10px 24px rgba(45, 32, 12, 0.12)';
+          cardItem.card.style.borderColor = 'rgba(60, 45, 20, 0.38)';
+        } else {
+          if (cardItem.hovered) {
+            cardItem.hovered = false;
+            cardItem.hoverRotX = 0;
+            cardItem.hoverRotY = 0;
+            cardItem.inner.style.transform = 'translateZ(0px) scale(1) rotateX(0deg) rotateY(0deg)';
+            cardItem.card.style.boxShadow = '';
+            cardItem.card.style.borderColor = '';
+          }
+
+          if (normDist > 0.58) {
+            targetOpacity = Math.max(0.24, 1 - Math.pow((normDist - 0.58) / 0.62, 1.2) * 0.76);
+          }
+        }
+
+        const roundedOpacity = Math.round(targetOpacity * 100) / 100;
+        if (cardItem.lastOpacity !== roundedOpacity) {
+          cardItem.lastOpacity = roundedOpacity;
+          cardItem.wrapper.style.opacity = String(roundedOpacity);
+        }
+
+        const nextTransform = `translate3d(${cell.screenX.toFixed(2)}px, ${cell.screenY.toFixed(2)}px, ${fisheyeZ.toFixed(2)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${dynamicScale.toFixed(4)})`;
+        if (cardItem.lastTransform !== nextTransform) {
+          cardItem.lastTransform = nextTransform;
+          cardItem.wrapper.style.transform = nextTransform;
+        }
+
+        const nextZ = cardItem.hovered ? 99 : Math.round(10 + centerBoost * 70);
+        if (cardItem.lastZ !== nextZ) {
+          cardItem.lastZ = nextZ;
+          cardItem.wrapper.style.zIndex = nextZ;
+        }
       }
     }
 
     // ── Bucle Principal (RAF) ──
-    function mainLoop() {
-      updateCamera();
+    function mainLoop(now) {
+      const dt = lastFrameTime ? Math.min(Math.max((now - lastFrameTime) / 16.6667, 0.25), 2.5) : 1;
+      lastFrameTime = now;
+      updateCamera(dt);
       renderInfiniteGallery();
       rafId = requestAnimationFrame(mainLoop);
     }
 
     function startLoop() {
-      if (!rafId) rafId = requestAnimationFrame(mainLoop);
+      if (!rafId) {
+        lastFrameTime = performance.now();
+        rafId = requestAnimationFrame(mainLoop);
+      }
     }
 
     function stopLoop() {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
+        lastFrameTime = 0;
       }
     }
 
@@ -978,41 +1425,146 @@
       if (e.key === 'Escape' && lightboxActive) closeLightbox();
     });
 
-    // ── Carga y procesamiento de imágenes ──
+    // ── Carga y procesamiento de imágenes con barra de progreso y tiempo estimado ──
+    function yieldToUI() {
+      return new Promise(resolve => {
+        requestAnimationFrame(() => setTimeout(resolve, 0));
+      });
+    }
+
+    function formatRemainingTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return 'Calculando tiempo...';
+      if (seconds <= 1) return '~1s restante';
+      if (seconds < 60) return `~${seconds}s restantes`;
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return secs > 0 ? `~${mins}m ${secs}s restantes` : `~${mins}m restantes`;
+    }
+
+    function updateLoadingUI(percent, completed, total, etaText) {
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      loadingPercent.textContent = `${clamped}%`;
+      loadingBarFill.style.width = `${clamped}%`;
+      loadingProgressBar.setAttribute('aria-valuenow', String(clamped));
+      loadingCount.textContent = `${completed} de ${total} ${total === 1 ? 'imagen' : 'imágenes'}`;
+      loadingEta.textContent = etaText;
+    }
+
+    function showLoadingScreen(totalFiles) {
+      loadingTitle.textContent = 'Cargando imágenes...';
+      updateLoadingUI(0, 0, totalFiles, 'Calculando tiempo...');
+      loadingOverlay.setAttribute('aria-hidden', 'false');
+      loadingOverlay.classList.add('active');
+    }
+
+    function hideLoadingScreen() {
+      loadingOverlay.classList.remove('active');
+      loadingOverlay.setAttribute('aria-hidden', 'true');
+    }
+
     async function loadFiles(fileList) {
+      if (isLoadingImages) return;
+
       const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
       if (files.length === 0) return;
 
+      isLoadingImages = true;
+      isDragging = false;
+      isCtrlPressed = false;
+      document.body.style.cursor = 'default';
       emptyState.style.display = 'none';
+      showLoadingScreen(files.length);
+
+      // Ceder un frame para que el navegador pinte la pantalla de carga antes de procesar
+      await yieldToUI();
+
+      const totalFiles = files.length;
+      const weights = files.map(f => Math.max(f.size || 0, 50000));
+      const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+      let completedWeight = 0;
+      let completedCount = 0;
+      const startTime = performance.now();
+      let lastYieldTime = startTime;
+      const processed = [];
 
       try {
-        const processed = await Promise.all(files.map(f => optimizeImage(f)));
-        userImages.push(...processed);
+        for (let i = 0; i < totalFiles; i++) {
+          const file = files[i];
+          const weight = weights[i];
 
-        // Centrar cámara en el origen
-        camera.x = 0;
-        camera.y = 0;
-        camera.targetX = 0;
-        camera.targetY = 0;
-        camera.vx = 0;
-        camera.vy = 0;
-        lastHoveredCardPos = null;
+          try {
+            const optimized = await optimizeImage(file);
+            processed.push(optimized);
+          } catch (err) {
+            console.warn(`No se pudo procesar "${file.name}":`, err);
+          }
 
-        startLoop();
+          completedCount++;
+          completedWeight += weight;
+
+          const now = performance.now();
+          const isLast = i === totalFiles - 1;
+          if (isLast || now - lastYieldTime >= 24) {
+            const progress = (completedWeight / totalWeight) * 100;
+            const elapsedMs = now - startTime;
+
+            let etaText = 'Calculando tiempo...';
+            if (isLast) {
+              etaText = '¡Listo!';
+            } else if (completedWeight > 0 && elapsedMs > 80) {
+              const msPerUnit = elapsedMs / completedWeight;
+              const remainingSec = Math.ceil(((totalWeight - completedWeight) * msPerUnit) / 1000);
+              etaText = formatRemainingTime(remainingSec);
+            }
+
+            updateLoadingUI(progress, completedCount, totalFiles, etaText);
+            await yieldToUI();
+            lastYieldTime = performance.now();
+          }
+        }
+
+        if (processed.length > 0) {
+          userImages.push(...processed);
+          loadingTitle.textContent = 'Preparando galería...';
+
+          // Centrar cámara en el origen sin disparar sonido en el primer render
+          camera.x = 0;
+          camera.y = 0;
+          camera.targetX = 0;
+          camera.targetY = 0;
+          camera.vx = 0;
+          camera.vy = 0;
+          lastHoveredCardPos = null;
+          lastCenteredCellKey = null;
+          suppressNextCenterTick = true;
+
+          startLoop();
+          await new Promise(resolve => setTimeout(resolve, 220));
+        } else if (userImages.length === 0) {
+          emptyState.style.display = 'flex';
+        }
       } catch (err) {
         console.error('Error cargando imágenes:', err);
+        if (userImages.length === 0) {
+          emptyState.style.display = 'flex';
+        }
+      } finally {
+        hideLoadingScreen();
+        isLoadingImages = false;
       }
     }
 
     // ── Carga por Clic / Doble Clic ──
     emptyState.addEventListener('click', () => {
+      if (isLoadingImages) return;
       fileInput.click();
     });
 
     document.addEventListener('dblclick', (e) => {
-      if (lightboxActive) return;
+      if (lightboxActive || isLoadingImages) return;
       if (e.target.closest('.card-wrapper')) return;
       if (e.target.closest('.lightbox-overlay')) return;
+      if (e.target.closest('.loading-overlay')) return;
       fileInput.click();
     });
 
@@ -1026,7 +1578,7 @@
       window.addEventListener(name, (e) => {
         e.preventDefault();
         e.stopPropagation();
-        document.body.classList.add('drag-over');
+        if (!isLoadingImages) document.body.classList.add('drag-over');
       });
     });
 
@@ -1044,7 +1596,7 @@
       e.preventDefault();
       e.stopPropagation();
       document.body.classList.remove('drag-over');
-      if (lightboxActive) return;
+      if (lightboxActive || isLoadingImages) return;
       if (e.dataTransfer && e.dataTransfer.files) {
         await loadFiles(e.dataTransfer.files);
       }
