@@ -644,6 +644,114 @@
       }
     }
 
+    function playLightboxOpenSound() {
+      if (soundMuted) return;
+      const ctx = ensureAudioContext();
+      if (!ctx || ctx.state !== 'running') return;
+
+      const now = ctx.currentTime;
+
+      // Tono cálido ascendente (sensación de expansión / zoom-in)
+      const oscMain = ctx.createOscillator();
+      const gainMain = ctx.createGain();
+      oscMain.type = 'sine';
+      oscMain.frequency.setValueAtTime(300, now);
+      oscMain.frequency.exponentialRampToValueAtTime(620, now + 0.095);
+
+      gainMain.gain.setValueAtTime(0.0001, now);
+      gainMain.gain.linearRampToValueAtTime(0.032, now + 0.016);
+      gainMain.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
+
+      oscMain.connect(gainMain);
+      gainMain.connect(ctx.destination);
+      oscMain.start(now);
+      oscMain.stop(now + 0.12);
+
+      // Armónico sutil en quinta para dar brillo al abrir
+      const oscHarm = ctx.createOscillator();
+      const gainHarm = ctx.createGain();
+      oscHarm.type = 'triangle';
+      oscHarm.frequency.setValueAtTime(450, now + 0.01);
+      oscHarm.frequency.exponentialRampToValueAtTime(930, now + 0.105);
+
+      gainHarm.gain.setValueAtTime(0.0001, now + 0.01);
+      gainHarm.gain.linearRampToValueAtTime(0.012, now + 0.025);
+      gainHarm.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
+
+      oscHarm.connect(gainHarm);
+      gainHarm.connect(ctx.destination);
+      oscHarm.start(now + 0.01);
+      oscHarm.stop(now + 0.12);
+
+      // Aire suave ascendente
+      if (noiseBuffer) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(700, now);
+        filter.frequency.exponentialRampToValueAtTime(1900, now + 0.08);
+        filter.Q.setValueAtTime(1.6, now);
+
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.0001, now);
+        nGain.gain.linearRampToValueAtTime(0.01, now + 0.012);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.09);
+      }
+    }
+
+    function playLightboxCloseSound() {
+      if (soundMuted) return;
+      const ctx = ensureAudioContext();
+      if (!ctx || ctx.state !== 'running') return;
+
+      const now = ctx.currentTime;
+
+      // Tono descendente breve (sensación de cierre / regreso al lienzo)
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(500, now);
+      osc.frequency.exponentialRampToValueAtTime(210, now + 0.085);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.028, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+
+      // Soplo suave descendente
+      if (noiseBuffer) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1450, now);
+        filter.frequency.exponentialRampToValueAtTime(480, now + 0.07);
+        filter.Q.setValueAtTime(1.8, now);
+
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.0001, now);
+        nGain.gain.linearRampToValueAtTime(0.009, now + 0.008);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.08);
+      }
+    }
+
     function updateSoundToggleUI() {
       soundToggleBtn.classList.toggle('muted', soundMuted);
       soundToggleBtn.setAttribute('aria-pressed', String(!soundMuted));
@@ -1360,6 +1468,7 @@
     // ── Lightbox Zoom-In Sin Parpadeo ──
     function openLightbox(imgData) {
       if (!imgData) return;
+      ensureAudioContext();
       lightboxActive = true;
       stopLoop();
 
@@ -1378,6 +1487,7 @@
         lightboxImg.style.opacity = '1';
         lightboxGlow.style.opacity = '0.90';
         lightbox.classList.add('active');
+        playLightboxOpenSound();
       };
 
       if (lightboxImg.decode) {
@@ -1390,6 +1500,8 @@
     }
 
     function closeLightbox() {
+      if (!lightboxActive) return;
+      playLightboxCloseSound();
       lightbox.classList.remove('active');
       lightboxActive = false;
       lastHoveredCardPos = null;

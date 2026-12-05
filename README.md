@@ -53,9 +53,10 @@ Cuando subes un lote de imágenes, el navegador optimiza localmente las miniatur
 - **Efecto 3D en Lightbox:** mueve el cursor sobre la imagen ampliada para inclinarla suavemente junto con su resplandor.
 - **Cerrar:** haz clic en cualquier parte de la pantalla o presiona la tecla `Esc`.
 
-### Efecto de sonido (ruleta de scroll)
-- Al desplazarte entre imágenes y cambiar la tarjeta centrada, se reproduce un **sonido mecánico sutil** sintetizado en tiempo real mediante **Web Audio API** (sin archivos de audio externos).
-- Puedes activarlo o silenciarlo en cualquier momento usando el botón **Sonido / Silencio** ubicado en la esquina superior derecha.
+### Efectos de sonido (Web Audio API)
+- **Ruleta de scroll:** al desplazarte entre imágenes y cambiar la tarjeta centrada, se reproduce un **toque mecánico sutil** sintetizado en tiempo real (sin archivos de audio externos).
+- **Ampliar y cerrar imagen (Lightbox):** al hacer clic en una imagen para agrandarla se escucha un tono suave ascendente, y al cerrarla (clic o `Esc`) un tono distinto descendente.
+- **Silenciar / Activar:** puedes activar o silenciar todos los efectos en cualquier momento usando el botón **Sonido / Silencio** ubicado en la esquina superior derecha.
 
 ---
 
