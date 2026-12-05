@@ -138,49 +138,6 @@
       );
     }
 
-    /* Botón discreto de sonido (ruleta de scroll) */
-    .sound-toggle {
-      position: fixed;
-      top: 18px;
-      right: 18px;
-      z-index: 30;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 13px;
-      border-radius: 999px;
-      border: 1px solid rgba(80, 60, 30, 0.16);
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(8px);
-      color: #383424;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(70, 50, 20, 0.08);
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
-    }
-
-    .sound-toggle:hover {
-      background: rgba(255, 255, 255, 0.95);
-      border-color: rgba(80, 60, 30, 0.35);
-      transform: translateY(-1px);
-    }
-
-    .sound-toggle.muted {
-      opacity: 0.65;
-    }
-
-    .sound-toggle svg {
-      width: 15px;
-      height: 15px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-    }
-
     /* Estado Vacío sobre fondo claro */
     .empty-state {
       position: absolute;
@@ -475,21 +432,6 @@
   <!-- Viñeta perimetral óptica suave -->
   <div id="fisheye-vignette"></div>
 
-  <!-- Control sutil de sonido -->
-  <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true" title="Activar o silenciar sonido al navegar">
-    <svg id="sound-icon-on" viewBox="0 0 24 24">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-    </svg>
-    <svg id="sound-icon-off" viewBox="0 0 24 24" style="display: none;">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-      <line x1="23" y1="9" x2="17" y2="15"></line>
-      <line x1="17" y1="9" x2="23" y2="15"></line>
-    </svg>
-    <span id="sound-label">Sonido</span>
-  </button>
-
   <!-- Estado Inicial Vacío -->
   <div class="empty-state" id="empty-state">
     <svg viewBox="0 0 24 24">
@@ -538,10 +480,6 @@
     const loadingBarFill = document.getElementById('loading-bar-fill');
     const loadingCount = document.getElementById('loading-count');
     const loadingEta = document.getElementById('loading-eta');
-    const soundToggleBtn = document.getElementById('sound-toggle');
-    const soundIconOn = document.getElementById('sound-icon-on');
-    const soundIconOff = document.getElementById('sound-icon-off');
-    const soundLabel = document.getElementById('sound-label');
     const viewport = document.getElementById('galaxy-viewport');
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = document.getElementById('lightbox-img');
@@ -567,11 +505,9 @@
     // ── Audio sutil tipo ruleta de scroll (Web Audio API) ──
     let audioCtx = null;
     let noiseBuffer = null;
-    let soundMuted = false;
     let lastTickTime = 0;
 
     function ensureAudioContext() {
-      if (soundMuted) return null;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
 
@@ -593,7 +529,7 @@
     }
 
     function playRouletteTick(speedNorm = 0.4) {
-      if (soundMuted || !audioCtx || audioCtx.state !== 'running') return;
+      if (!audioCtx || audioCtx.state !== 'running') return;
 
       const nowMs = performance.now();
       if (nowMs - lastTickTime < 34) return;
@@ -645,9 +581,8 @@
     }
 
     function playLightboxOpenSound() {
-      if (soundMuted) return;
       const ctx = ensureAudioContext();
-      if (!ctx || ctx.state !== 'running') return;
+      if (!ctx || ctx.state === 'closed') return;
 
       const now = ctx.currentTime;
 
@@ -707,9 +642,8 @@
     }
 
     function playLightboxCloseSound() {
-      if (soundMuted) return;
       const ctx = ensureAudioContext();
-      if (!ctx || ctx.state !== 'running') return;
+      if (!ctx || ctx.state === 'closed') return;
 
       const now = ctx.currentTime;
 
@@ -752,32 +686,9 @@
       }
     }
 
-    function updateSoundToggleUI() {
-      soundToggleBtn.classList.toggle('muted', soundMuted);
-      soundToggleBtn.setAttribute('aria-pressed', String(!soundMuted));
-      soundIconOn.style.display = soundMuted ? 'none' : 'block';
-      soundIconOff.style.display = soundMuted ? 'block' : 'none';
-      soundLabel.textContent = soundMuted ? 'Silencio' : 'Sonido';
-    }
-
-    ['mousedown', 'dblclick', 'click'].forEach(evtName => {
-      soundToggleBtn.addEventListener(evtName, (e) => {
-        e.stopPropagation();
-      });
-    });
-
-    soundToggleBtn.addEventListener('click', () => {
-      soundMuted = !soundMuted;
-      if (!soundMuted) {
-        ensureAudioContext();
-        playRouletteTick(0.35);
-      }
-      updateSoundToggleUI();
-    });
-
-    ['pointerdown', 'keydown', 'wheel', 'drop'].forEach(evtName => {
+    ['pointerdown', 'keydown', 'wheel', 'drop', 'click'].forEach(evtName => {
       window.addEventListener(evtName, () => {
-        if (!soundMuted) ensureAudioContext();
+        ensureAudioContext();
       }, { passive: true });
     });
 

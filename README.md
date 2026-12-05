@@ -54,9 +54,8 @@ Cuando subes un lote de imágenes, el navegador optimiza localmente las miniatur
 - **Cerrar:** haz clic en cualquier parte de la pantalla o presiona la tecla `Esc`.
 
 ### Efectos de sonido (Web Audio API)
-- **Ruleta de scroll:** al desplazarte entre imágenes y cambiar la tarjeta centrada, se reproduce un **toque mecánico sutil** sintetizado en tiempo real (sin archivos de audio externos).
+- **Ruleta de scroll:** al desplazarte entre imágenes y cambiar la tarjeta centrada, se reproduce automáticamente un **toque mecánico sutil** sintetizado en tiempo real (sin archivos de audio externos).
 - **Ampliar y cerrar imagen (Lightbox):** al hacer clic en una imagen para agrandarla se escucha un tono suave ascendente, y al cerrarla (clic o `Esc`) un tono distinto descendente.
-- **Silenciar / Activar:** puedes activar o silenciar todos los efectos en cualquier momento usando el botón **Sonido / Silencio** ubicado en la esquina superior derecha.
 
 ---
 
